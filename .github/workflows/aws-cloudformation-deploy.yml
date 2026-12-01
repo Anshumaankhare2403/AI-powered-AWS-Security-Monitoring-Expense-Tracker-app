@@ -25,6 +25,17 @@ jobs:
   test-and-lint:
     name: Backend, Frontend & CloudFormation Validation
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: expensetracker
+          MYSQL_USER: tracker
+          MYSQL_PASSWORD: trackerpass
+        ports:
+          - 3307:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -42,6 +53,9 @@ jobs:
           pip install cfn-lint pyyaml boto3
 
       - name: Run Backend Unit Tests (Pytest)
+        env:
+          DATABASE_URL: ${{ format('{0}://{1}:{2}@{3}', 'mysql+pymysql', 'tracker', 'trackerpass', '127.0.0.1:3307/expensetracker') }}
+          SECRET_KEY: test_secret_key_for_ci_pipeline_at_least_32_characters_long
         run: |
           cd backend
           pytest -v
